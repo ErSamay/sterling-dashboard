@@ -1,0 +1,24 @@
+const SharedStyles = () => (
+  <style jsx>{`
+    @keyframes slide-in-right {
+      from {
+        transform: translateX(100%);
+        opacity: 0;
+      }
+      to {
+        transform: translateX(0);
+        opacity: 1;
+      }
+    }
+    
+    .animate-slide-in-right {
+      animation: slide-in-right 0.3s ease-out;
+    }
+    
+    kbd {
+      font-family: ui-monospace, SFMono-Regular, "SF Mono", Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+  `}</style>
+);
+
+export default SharedStyles;
