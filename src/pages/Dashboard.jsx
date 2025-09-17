@@ -1,5 +1,7 @@
 import React, { createContext, useContext, useReducer, useRef, useEffect } from 'react';
 import * as Chart from 'chart.js/auto';
+// eslint-disable-next-line no-unused-vars
+import { motion, AnimatePresence } from 'framer-motion';
 import { TrendingUp, Home, Users, DollarSign, Target, Activity, Edit2 } from 'lucide-react';
 import Layout from '../component/Layout';
 import { EditableNumber, SuccessNotification, ErrorNotification, createValidator, SharedStyles } from '../component/SharedComponents';
@@ -209,7 +211,83 @@ function useDashboard() {
   return context;
 }
 
-// Enhanced Stats Card Component
+const containerVariants = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: {
+      staggerChildren: 0.1,
+      delayChildren: 0.2
+    }
+  }
+};
+
+const cardVariants = {
+  hidden: { opacity: 0, y: 30, scale: 0.95 },
+  visible: { 
+    opacity: 1, 
+    y: 0, 
+    scale: 1,
+    transition: { 
+      duration: 0.6,
+      type: "spring",
+      stiffness: 100,
+      damping: 15
+    }
+  },
+  hover: { 
+    y: -5,
+    scale: 1.02,
+    transition: { duration: 0.2 }
+  }
+};
+
+const iconVariants = {
+  hidden: { scale: 0, rotate: -180 },
+  visible: { 
+    scale: 1, 
+    rotate: 0,
+    transition: { 
+      delay: 0.3,
+      type: "spring",
+      stiffness: 200
+    }
+  },
+  hover: {
+    scale: 1.1,
+    rotate: 5,
+    transition: { duration: 0.2 }
+  }
+};
+
+const fadeInUpVariants = {
+  hidden: { opacity: 0, y: 50 },
+  visible: { 
+    opacity: 1, 
+    y: 0,
+    transition: { duration: 0.8 }
+  }
+};
+
+const slideInLeftVariants = {
+  hidden: { opacity: 0, x: -50 },
+  visible: { 
+    opacity: 1, 
+    x: 0,
+    transition: { duration: 0.6 }
+  }
+};
+
+const slideInRightVariants = {
+  hidden: { opacity: 0, x: 50 },
+  visible: { 
+    opacity: 1, 
+    x: 0,
+    transition: { duration: 0.6 }
+  }
+};
+
+// Enhanced Stats Card Component with animations
 const StatCard = ({ 
   title, 
   subtitle, 
@@ -241,21 +319,59 @@ const StatCard = ({
   };
 
   return (
-    <div className={`bg-white rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 overflow-hidden group ${hasError ? 'ring-2 ring-red-300' : ''}`}>
-      <div className={`h-1 bg-gradient-to-r ${hasError ? 'from-red-500 to-red-600' : `${gradientFrom} ${gradientTo}`}`}></div>
+    <motion.div 
+      variants={cardVariants}
+      initial="hidden"
+      animate="visible"
+      whileHover="hover"
+      className={`bg-white rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 overflow-hidden group ${hasError ? 'ring-2 ring-red-300' : ''}`}
+    >
+      <motion.div 
+        initial={{ scaleX: 0 }}
+        animate={{ scaleX: 1 }}
+        transition={{ delay: 0.4, duration: 0.6 }}
+        className={`h-1 bg-gradient-to-r ${hasError ? 'from-red-500 to-red-600' : `${gradientFrom} ${gradientTo}`}`}
+      ></motion.div>
       <div className="p-6">
         <div className="flex items-center justify-between mb-4">
           <div className="flex-1">
-            <h3 className="text-sm font-semibold text-gray-600 mb-1">{title}</h3>
-            {subtitle && <p className="text-xs text-gray-500">{subtitle}</p>}
+            <motion.h3 
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 0.5 }}
+              className="text-sm font-semibold text-gray-600 mb-1"
+            >
+              {title}
+            </motion.h3>
+            {subtitle && (
+              <motion.p 
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: 0.6 }}
+                className="text-xs text-gray-500"
+              >
+                {subtitle}
+              </motion.p>
+            )}
           </div>
           {Icon && (
-            <div className={`p-3 rounded-full bg-gradient-to-r ${hasError ? 'from-red-500 to-red-600' : `${gradientFrom} ${gradientTo}`} text-white group-hover:scale-110 transition-transform duration-300`}>
+            <motion.div 
+              variants={iconVariants}
+              initial="hidden"
+              animate="visible"
+              whileHover="hover"
+              className={`p-3 rounded-full bg-gradient-to-r ${hasError ? 'from-red-500 to-red-600' : `${gradientFrom} ${gradientTo}`} text-white group-hover:scale-110 transition-transform duration-300`}
+            >
               <Icon size={20} />
-            </div>
+            </motion.div>
           )}
         </div>
-        <div className={`${color} flex justify-center`}>
+        <motion.div 
+          initial={{ scale: 0.8, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ delay: 0.7, duration: 0.5 }}
+          className={`${color} flex justify-center`}
+        >
           <EditableNumber 
             value={value}
             onSave={handleSave}
@@ -272,9 +388,9 @@ const StatCard = ({
             currentState={state}
             section={section}
           />
-        </div>
+        </motion.div>
       </div>
-    </div>
+    </motion.div>
   );
 };
 
@@ -322,6 +438,12 @@ function VolumeChart() {
               }
             }
           }
+        },
+        animation: {
+          animateRotate: true,
+          animateScale: true,
+          duration: 2000,
+          easing: 'easeOutQuart'
         }
       }
     });
@@ -374,6 +496,12 @@ function AgentsChart() {
               }
             }
           }
+        },
+        animation: {
+          animateRotate: true,
+          animateScale: true,
+          duration: 2000,
+          easing: 'easeOutQuart'
         }
       }
     });
@@ -431,33 +559,82 @@ function DashboardMain() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-blue-50 p-6">
+    <motion.div 
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.8 }}
+      className="min-h-screen bg-gradient-to-br from-gray-50 to-blue-50 p-6"
+    >
       <SuccessNotification successMessage={state.successMessage} />
       <ErrorNotification errorMessage={state.errorMessage} />
       <SharedStyles />
       
       <div className="max-w-7xl mx-auto">
         {/* Header */}
-        <div className="text-center mb-8">
-          <h1 className="text-4xl font-bold text-gray-800 mb-2">
+        <motion.div 
+          variants={fadeInUpVariants}
+          initial="hidden"
+          animate="visible"
+          className="text-center mb-8"
+        >
+          <motion.h1 
+            initial={{ y: -50, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            transition={{ duration: 0.8, type: "spring", stiffness: 100 }}
+            className="text-4xl font-bold text-gray-800 mb-2"
+          >
             Brokerage Dashboard
-          </h1>
-          <div className="text-2xl font-semibold bg-gradient-to-r from-orange-500 to-red-500 bg-clip-text ">
+          </motion.h1>
+          <motion.div 
+            initial={{ scale: 0, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            transition={{ delay: 0.3, duration: 0.6 }}
+            className="text-2xl font-semibold bg-gradient-to-r from-orange-500 to-red-500 bg-clip-text text-transparent"
+          >
             Sterling Real Estate Group
-          </div>
-          <p className="text-gray-600 mt-2">Real-time performance analytics and insights</p>
-        </div>
+          </motion.div>
+          <motion.p 
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.6 }}
+            className="text-gray-600 mt-2"
+          >
+            Real-time performance analytics and insights
+          </motion.p>
+        </motion.div>
 
         {/* Main Closed Deals Card */}
-        <div className="bg-white rounded-2xl shadow-xl p-8 mb-8 border border-gray-100">
+        <motion.div 
+          variants={cardVariants}
+          initial="hidden"
+          animate="visible"
+          className="bg-white rounded-2xl shadow-xl p-8 mb-8 border border-gray-100"
+        >
           <div className="text-center mb-8">
-            <div className="flex items-center justify-center mb-4">
+            <motion.div 
+              variants={iconVariants}
+              initial="hidden"
+              animate="visible"
+              className="flex items-center justify-center mb-4"
+            >
               <div className="p-4 rounded-full bg-gradient-to-r from-green-500 to-emerald-600 text-white">
                 <DollarSign size={32} />
               </div>
-            </div>
-            <h2 className="text-2xl font-bold text-gray-700 mb-2">Total Closed Deals Value</h2>
-            <div className="text-5xl font-bold bg-gradient-to-r from-green-600 to-emerald-600 bg-clip-text text-green-700 mb-2">
+            </motion.div>
+            <motion.h2 
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.4 }}
+              className="text-2xl font-bold text-gray-700 mb-2"
+            >
+              Total Closed Deals Value
+            </motion.h2>
+            <motion.div 
+              initial={{ scale: 0.8, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ delay: 0.6, duration: 0.8 }}
+              className="text-5xl font-bold bg-gradient-to-r from-green-600 to-emerald-600 bg-clip-text text-green-700 mb-2"
+            >
               <EditableNumber
                 value={state.closedDeals.totalValue}
                 onSave={(value) => updateClosedDeals('totalValue', value)}
@@ -472,11 +649,23 @@ function DashboardMain() {
                 currentState={state}
                 section="closedDeals"
               />
-            </div>
-            <p className="text-gray-500 text-lg">100% allocated to Primary Agent</p>
+            </motion.div>
+            <motion.p 
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 0.8 }}
+              className="text-gray-500 text-lg"
+            >
+              100% allocated to Primary Agent
+            </motion.p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+          <motion.div 
+            variants={containerVariants}
+            initial="hidden"
+            animate="visible"
+            className="grid grid-cols-1 md:grid-cols-4 gap-6"
+          >
             <StatCard
               title="Sell Side Deals"
               value={state.closedDeals.sellSide}
@@ -525,22 +714,52 @@ function DashboardMain() {
               gradientTo="to-red-600"
               color="text-orange-600"
             />
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
 
         {/* Pending and Active Cards */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
-          <div className="bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden">
-            <div className="h-2 bg-gradient-to-r from-yellow-400 to-orange-500"></div>
+        <motion.div 
+          variants={containerVariants}
+          initial="hidden"
+          animate="visible"
+          className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8"
+        >
+          <motion.div 
+            variants={slideInLeftVariants}
+            className="bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden"
+          >
+            <motion.div 
+              initial={{ scaleX: 0 }}
+              animate={{ scaleX: 1 }}
+              transition={{ delay: 0.5, duration: 0.8 }}
+              className="h-2 bg-gradient-to-r from-yellow-400 to-orange-500"
+            ></motion.div>
             <div className="p-6">
               <div className="text-center mb-6">
-                <div className="flex items-center justify-center mb-4">
+                <motion.div 
+                  variants={iconVariants}
+                  initial="hidden"
+                  animate="visible"
+                  className="flex items-center justify-center mb-4"
+                >
                   <div className="p-3 rounded-full bg-gradient-to-r from-yellow-500 to-orange-600 text-white">
                     <TrendingUp size={24} />
                   </div>
-                </div>
-                <h3 className="text-xl font-bold text-gray-700 mb-2">Pending Deals</h3>
-                <div className="text-3xl font-bold text-orange-600 mb-2">
+                </motion.div>
+                <motion.h3 
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.6 }}
+                  className="text-xl font-bold text-gray-700 mb-2"
+                >
+                  Pending Deals
+                </motion.h3>
+                <motion.div 
+                  initial={{ scale: 0.8, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  transition={{ delay: 0.8, duration: 0.6 }}
+                  className="text-3xl font-bold text-orange-600 mb-2"
+                >
                   <EditableNumber
                     value={state.pending.totalValue}
                     onSave={(value) => updatePending('totalValue', value)}
@@ -555,12 +774,24 @@ function DashboardMain() {
                     currentState={state}
                     section="pending"
                   />
-                </div>
-                <p className="text-gray-500">Primary Agent Allocation</p>
+                </motion.div>
+                <motion.p 
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ delay: 1 }}
+                  className="text-gray-500"
+                >
+                  Primary Agent Allocation
+                </motion.p>
               </div>
               
-              <div className="grid grid-cols-3 gap-4">
-                <div className="text-center p-3 rounded-lg bg-green-50">
+              <motion.div 
+                variants={containerVariants}
+                initial="hidden"
+                animate="visible"
+                className="grid grid-cols-3 gap-4"
+              >
+                <motion.div variants={cardVariants} className="text-center p-3 rounded-lg bg-green-50">
                   <div className="text-sm font-medium text-green-700 mb-1">Sell Side</div>
                   <div className="text-xl font-bold text-green-600">
                     <EditableNumber
@@ -577,8 +808,8 @@ function DashboardMain() {
                       section="pending"
                     />
                   </div>
-                </div>
-                <div className="text-center p-3 rounded-lg bg-purple-50">
+                </motion.div>
+                <motion.div variants={cardVariants} className="text-center p-3 rounded-lg bg-purple-50">
                   <div className="text-sm font-medium text-purple-700 mb-1">Dual</div>
                   <div className="text-xl font-bold text-purple-600">
                     <EditableNumber
@@ -595,8 +826,8 @@ function DashboardMain() {
                       section="pending"
                     />
                   </div>
-                </div>
-                <div className="text-center p-3 rounded-lg bg-blue-50">
+                </motion.div>
+                <motion.div variants={cardVariants} className="text-center p-3 rounded-lg bg-blue-50">
                   <div className="text-sm font-medium text-blue-700 mb-1">Buy Side</div>
                   <div className="text-xl font-bold text-blue-600">
                     <EditableNumber
@@ -613,22 +844,47 @@ function DashboardMain() {
                       section="pending"
                     />
                   </div>
-                </div>
-              </div>
+                </motion.div>
+              </motion.div>
             </div>
-          </div>
+          </motion.div>
 
-          <div className="bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden">
-            <div className="h-2 bg-gradient-to-r from-blue-400 to-purple-500"></div>
+          <motion.div 
+            variants={slideInRightVariants}
+            className="bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden"
+          >
+            <motion.div 
+              initial={{ scaleX: 0 }}
+              animate={{ scaleX: 1 }}
+              transition={{ delay: 0.7, duration: 0.8 }}
+              className="h-2 bg-gradient-to-r from-blue-400 to-purple-500"
+            ></motion.div>
             <div className="p-6">
               <div className="text-center mb-6">
-                <div className="flex items-center justify-center mb-4">
+                <motion.div 
+                  variants={iconVariants}
+                  initial="hidden"
+                  animate="visible"
+                  className="flex items-center justify-center mb-4"
+                >
                   <div className="p-3 rounded-full bg-gradient-to-r from-blue-500 to-purple-600 text-white">
                     <Activity size={24} />
                   </div>
-                </div>
-                <h3 className="text-xl font-bold text-gray-700 mb-2">Active Listings</h3>
-                <div className="text-3xl font-bold text-blue-600 mb-2">
+                </motion.div>
+                <motion.h3 
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.8 }}
+                  className="text-xl font-bold text-gray-700 mb-2"
+                >
+                  Active Listings
+                </motion.h3>
+                <motion.div 
+                  initial={{ scale: 0.8, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  transition={{ delay: 1, duration: 0.6 }}
+                  className="text-3xl font-bold text-blue-600 mb-2"
+                >
                   <EditableNumber
                     value={state.active.totalValue}
                     onSave={(value) => updateActive('totalValue', value)}
@@ -643,10 +899,22 @@ function DashboardMain() {
                     currentState={state}
                     section="active"
                   />
-                </div>
-                <p className="text-gray-500 mb-6">Primary Agent Allocation</p>
+                </motion.div>
+                <motion.p 
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ delay: 1.2 }}
+                  className="text-gray-500 mb-6"
+                >
+                  Primary Agent Allocation
+                </motion.p>
                 
-                <div className="bg-blue-50 rounded-lg p-4">
+                <motion.div 
+                  initial={{ y: 30, opacity: 0 }}
+                  animate={{ y: 0, opacity: 1 }}
+                  transition={{ delay: 1.4, duration: 0.6 }}
+                  className="bg-blue-50 rounded-lg p-4"
+                >
                   <div className="text-sm font-medium text-blue-700 mb-2">Total Active Count</div>
                   <div className="text-4xl font-bold text-blue-600">
                     <EditableNumber
@@ -663,14 +931,19 @@ function DashboardMain() {
                       section="active"
                     />
                   </div>
-                </div>
+                </motion.div>
               </div>
             </div>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
 
         {/* Price Range and Avg Price */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+        <motion.div 
+          variants={containerVariants}
+          initial="hidden"
+          animate="visible"
+          className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8"
+        >
           <StatCard
             title="Price Range (Min)"
             subtitle="Market Range Analysis"
@@ -699,113 +972,242 @@ function DashboardMain() {
             gradientTo="to-teal-600"
             color="text-green-600"
           />
-        </div>
+        </motion.div>
 
         {/* Charts Section */}
-        <div className="bg-white rounded-2xl shadow-xl p-8 border border-gray-100">
-          <h2 className="text-3xl font-bold text-gray-800 text-center mb-8">Performance Analytics</h2>
+        <motion.div 
+          initial={{ opacity: 0, y: 50 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 1, duration: 0.8 }}
+          className="bg-white rounded-2xl shadow-xl p-8 border border-gray-100"
+        >
+          <motion.h2 
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 1.2 }}
+            className="text-3xl font-bold text-gray-800 text-center mb-8"
+          >
+            Performance Analytics
+          </motion.h2>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
             {/* Volume Chart */}
-            <div className="text-center">
-              <h3 className="text-xl font-bold text-gray-700 mb-6">Volume Distribution by Deal Type</h3>
-              <div className="h-64 flex items-center justify-center mb-6">
+            <motion.div 
+              initial={{ opacity: 0, x: -30 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ delay: 1.4, duration: 0.6 }}
+              className="text-center"
+            >
+              <motion.h3 
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: 1.6 }}
+                className="text-xl font-bold text-gray-700 mb-6"
+              >
+                Volume Distribution by Deal Type
+              </motion.h3>
+              <motion.div 
+                initial={{ scale: 0.8, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                transition={{ delay: 1.8, duration: 0.8 }}
+                className="h-64 flex items-center justify-center mb-6"
+              >
                 <VolumeChart />
-              </div>
-              <div className="space-y-2">
+              </motion.div>
+              <motion.div 
+                variants={containerVariants}
+                initial="hidden"
+                animate="visible"
+                className="space-y-2"
+              >
                 {[
                   { label: 'Sell Side', color: '#10B981' },
                   { label: 'Dual Side', color: '#8B5CF6' },
                   { label: 'Buy Side', color: '#F59E0B' }
-                ].map((item) => (
-                  <div key={item.label} className="flex items-center justify-center">
-                    <div 
+                ].map((item, index) => (
+                  <motion.div 
+                    key={item.label}
+                    variants={{
+                      hidden: { opacity: 0, x: -20 },
+                      visible: { 
+                        opacity: 1, 
+                        x: 0,
+                        transition: { delay: 0.1 * index }
+                      }
+                    }}
+                    className="flex items-center justify-center"
+                  >
+                    <motion.div 
+                      initial={{ scale: 0 }}
+                      animate={{ scale: 1 }}
+                      transition={{ delay: 2 + (0.1 * index), type: "spring" }}
                       className="w-4 h-4 rounded-full mr-3"
                       style={{ backgroundColor: item.color }}
-                    ></div>
+                    ></motion.div>
                     <span className="text-gray-700 font-medium">{item.label}</span>
-                  </div>
+                  </motion.div>
                 ))}
-              </div>
-              <div className="mt-6 bg-gray-50 rounded-lg p-4">
+              </motion.div>
+              <motion.div 
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 2.5 }}
+                className="mt-6 bg-gray-50 rounded-lg p-4"
+              >
                 <p className="text-lg font-bold text-gray-700">Total Closed Deals: {state.closedDeals.count}</p>
-              </div>
-            </div>
+              </motion.div>
+            </motion.div>
 
             {/* Agents Chart */}
-            <div className="text-center">
-              <h3 className="text-xl font-bold text-gray-700 mb-6">Top Agents by Volume</h3>
-              <div className="h-64 flex items-center justify-center mb-6">
+            <motion.div 
+              initial={{ opacity: 0, x: 30 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ delay: 1.6, duration: 0.6 }}
+              className="text-center"
+            >
+              <motion.h3 
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: 1.8 }}
+                className="text-xl font-bold text-gray-700 mb-6"
+              >
+                Top Agents by Volume
+              </motion.h3>
+              <motion.div 
+                initial={{ scale: 0.8, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                transition={{ delay: 2, duration: 0.8 }}
+                className="h-64 flex items-center justify-center mb-6"
+              >
                 <AgentsChart />
-              </div>
-              <div className="text-left space-y-2">
-                {state.topAgents.slice(0, 6).map((agent) => (
-                  <div key={agent.name} className="flex justify-between items-center p-3 rounded-lg hover:bg-gray-50 transition-colors">
+              </motion.div>
+              <motion.div 
+                variants={containerVariants}
+                initial="hidden"
+                animate="visible"
+                className="text-left space-y-2"
+              >
+                {state.topAgents.slice(0, 6).map((agent, index) => (
+                  <motion.div 
+                    key={agent.name}
+                    variants={{
+                      hidden: { opacity: 0, x: 20 },
+                      visible: { 
+                        opacity: 1, 
+                        x: 0,
+                        transition: { delay: 0.1 * index }
+                      }
+                    }}
+                    whileHover={{ 
+                      x: 5, 
+                      backgroundColor: "rgba(249, 250, 251, 1)",
+                      transition: { duration: 0.2 }
+                    }}
+                    className="flex justify-between items-center p-3 rounded-lg hover:bg-gray-50 transition-colors"
+                  >
                     <div className="flex items-center">
-                      <div 
+                      <motion.div 
+                        initial={{ scale: 0 }}
+                        animate={{ scale: 1 }}
+                        transition={{ delay: 2.2 + (0.1 * index), type: "spring" }}
                         className="w-4 h-4 rounded-full mr-3"
                         style={{ backgroundColor: agent.color }}
-                      ></div>
+                      ></motion.div>
                       <span className="font-medium text-gray-700">{agent.name}</span>
                     </div>
                     <div className="text-right">
-                      <div className="font-bold text-gray-800">
+                      <motion.div 
+                        initial={{ opacity: 0, scale: 0.8 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        transition={{ delay: 2.4 + (0.1 * index) }}
+                        className="font-bold text-gray-800"
+                      >
                         ${(agent.volume / 1000000).toFixed(1)}M
-                      </div>
-                      <div className="text-sm text-gray-500">
+                      </motion.div>
+                      <motion.div 
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        transition={{ delay: 2.6 + (0.1 * index) }}
+                        className="text-sm text-gray-500"
+                      >
                         {agent.deals} deals
-                      </div>
+                      </motion.div>
                     </div>
-                  </div>
+                  </motion.div>
                 ))}
-              </div>
-            </div>
+              </motion.div>
+            </motion.div>
           </div>
-          <p className="text-center text-gray-500 text-sm mt-8">Data updated in real-time</p>
-        </div>
+          <motion.p 
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 3 }}
+            className="text-center text-gray-500 text-sm mt-8"
+          >
+            Data updated in real-time
+          </motion.p>
+        </motion.div>
 
-        {/* Help Section */}
-        <div className="mt-8 p-6 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-2xl border border-blue-100">
+        <motion.div 
+          initial={{ y: 50, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          transition={{ delay: 1.5, duration: 0.8 }}
+          className="mt-8 p-6 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-2xl border border-blue-100"
+        >
           <div className="flex items-center justify-center mb-4">
-            <div className="p-2 rounded-full bg-blue-500 text-white mr-3">
+            <motion.div 
+              initial={{ rotate: -180, scale: 0 }}
+              animate={{ rotate: 0, scale: 1 }}
+              transition={{ delay: 2, type: "spring" }}
+              className="p-2 rounded-full bg-blue-500 text-white mr-3"
+            >
               <Edit2 size={16} />
-            </div>
-            <p className="text-blue-800 font-medium">
+            </motion.div>
+            <motion.p 
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 2.2 }}
+              className="text-blue-800 font-medium"
+            >
               Click on any number to edit it. Changes are validated and saved automatically!
-            </p>
+            </motion.p>
           </div>
           
-          {/* Validation Rules Info */}
-          <div className="mt-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-sm">
-            <div className="bg-white/50 rounded-lg p-3">
+          <motion.div 
+            variants={containerVariants}
+            initial="hidden"
+            animate="visible"
+            className="mt-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-sm"
+          >
+            <motion.div variants={cardVariants} className="bg-white/50 rounded-lg p-3">
               <h4 className="font-semibold text-blue-700 mb-2">Input Rules:</h4>
               <ul className="space-y-1 text-blue-600">
                 <li>• No negative values allowed</li>
                 <li>• Whole numbers only</li>
                 <li>• Reasonable business ranges</li>
               </ul>
-            </div>
+            </motion.div>
             
-            <div className="bg-white/50 rounded-lg p-3">
+            <motion.div variants={cardVariants} className="bg-white/50 rounded-lg p-3">
               <h4 className="font-semibold text-green-700 mb-2">Keyboard Shortcuts:</h4>
               <ul className="space-y-1 text-green-600">
                 <li>• <kbd className="px-1 py-0.5 bg-gray-200 rounded text-xs">Enter</kbd> to save changes</li>
                 <li>• <kbd className="px-1 py-0.5 bg-gray-200 rounded text-xs">Escape</kbd> to cancel editing</li>
                 <li>• Click outside to save</li>
               </ul>
-            </div>
+            </motion.div>
             
-            <div className="bg-white/50 rounded-lg p-3">
+            <motion.div variants={cardVariants} className="bg-white/50 rounded-lg p-3">
               <h4 className="font-semibold text-purple-700 mb-2">Business Logic:</h4>
               <ul className="space-y-1 text-purple-600">
                 <li>• Deal types sum ≤ Total count</li>
-                <li>• Min price  Max price</li>
+                <li>• Min price &lt; Max price</li>
                 <li>• Realistic market values</li>
               </ul>
-            </div>
-          </div>
-        </div>
+            </motion.div>
+          </motion.div>
+        </motion.div>
       </div>
-    </div>
+    </motion.div>
   );
 }
 

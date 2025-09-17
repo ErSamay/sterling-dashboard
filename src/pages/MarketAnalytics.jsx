@@ -1,14 +1,62 @@
 import React, { createContext, useContext, useState } from 'react';
 import { Chart as ChartJS, ArcElement, Tooltip, Legend } from 'chart.js';
 import { Pie } from 'react-chartjs-2';
+// eslint-disable-next-line no-unused-vars
+import { motion, AnimatePresence } from 'framer-motion';
 import Layout from '../component/Layout';
 import { EditableNumber } from './components/EditComponent';
-import {  ErrorNotification } from './components/ErrorNotification';
-import {  SuccessNotification } from './components/SuccessNotification';
-import {validationRulesMarketAnalytics , createValidator} from './utils/validationUtils';
+import { ErrorNotification } from './components/ErrorNotification';
+import { SuccessNotification } from './components/SuccessNotification';
+import { validationRulesMarketAnalytics, createValidator } from './utils/validationUtils';
 import SharedStyles from './components/SharedStyles';
 
 ChartJS.register(ArcElement, Tooltip, Legend);
+
+// Custom plugin for permanent labels
+const permanentLabelsPlugin = {
+  id: 'permanentLabels',
+  afterDatasetsDraw: function(chart) {
+    const ctx = chart.ctx;
+    if (!ctx) return;
+    
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = 'white';
+    ctx.font = 'bold 12px Arial';
+    ctx.strokeStyle = 'rgba(0,0,0,0.8)';
+    ctx.lineWidth = 3;
+
+    chart.data.datasets.forEach((dataset, datasetIndex) => {
+      const meta = chart.getDatasetMeta(datasetIndex);
+      if (!meta || !meta.data) return;
+      
+      const total = dataset.data.reduce((sum, value) => sum + value, 0);
+      
+      meta.data.forEach((element, index) => {
+        if (!element) return;
+        
+        const data = dataset.data[index];
+        const percentage = ((data / total) * 100).toFixed(0);
+        
+        // Get the center point of the arc
+        const centerPoint = element.getCenterPoint();
+        
+        // Add stroke for better visibility
+        ctx.strokeText(`${data.toLocaleString()}`, centerPoint.x, centerPoint.y - 8);
+        ctx.strokeText(`(${percentage}%)`, centerPoint.x, centerPoint.y + 8);
+        
+        // Draw the white text
+        ctx.fillText(`${data.toLocaleString()}`, centerPoint.x, centerPoint.y - 8);
+        ctx.fillText(`(${percentage}%)`, centerPoint.x, centerPoint.y + 8);
+      });
+    });
+    
+    ctx.restore();
+  }
+};
+
+ChartJS.register(permanentLabelsPlugin);
 
 const MarketDataContext = createContext();
 
@@ -93,8 +141,6 @@ const MarketDataProvider = ({ children }) => {
   );
 };
 
-
-
 const { validateInput } = createValidator(validationRulesMarketAnalytics);
 
 // Business logic validation
@@ -133,7 +179,40 @@ const validateBusinessLogic = (field, value, currentData) => {
   return { isValid: true };
 };
 
-// Stats Card Component for better organization
+// Animation variants
+const cardVariants = {
+  hidden: { opacity: 0, y: 20 },
+  visible: { 
+    opacity: 1, 
+    y: 0,
+    transition: { duration: 0.5 }
+  },
+  hover: { 
+    scale: 1.02,
+    transition: { duration: 0.2 }
+  }
+};
+
+const containerVariants = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: {
+      staggerChildren: 0.1
+    }
+  }
+};
+
+const slideInVariants = {
+  hidden: { x: -30, opacity: 0 },
+  visible: { 
+    x: 0, 
+    opacity: 1,
+    transition: { duration: 0.6 }
+  }
+};
+
+// Stats Card Component with Framer Motion
 const StatCard = ({ title, subtitle, value, onChange, field, prefix = '', suffix = '', size = 'medium', color = 'text-gray-800' }) => {
   const { errors, setError, clearError, marketData } = useMarketData();
   const hasError = errors[field];
@@ -143,10 +222,37 @@ const StatCard = ({ title, subtitle, value, onChange, field, prefix = '', suffix
   };
 
   return (
-    <div className={`text-center p-4 rounded-lg hover:bg-gray-50 transition-colors ${hasError ? 'bg-red-50/30 border border-red-200' : ''}`}>
-      <h2 className="text-sm font-semibold text-gray-600 mb-1">{title}</h2>
-      {subtitle && <p className="text-xs text-gray-500 mb-2">{subtitle}</p>}
-      <div className={`${color} flex justify-center`}>
+    <motion.div 
+      variants={cardVariants}
+      initial="hidden"
+      animate="visible"
+      whileHover="hover"
+      className={`text-center p-4 rounded-lg hover:bg-gray-50 transition-colors ${hasError ? 'bg-red-50/30 border border-red-200' : ''}`}
+    >
+      <motion.h2 
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ delay: 0.2 }}
+        className="text-sm font-semibold text-gray-600 mb-1"
+      >
+        {title}
+      </motion.h2>
+      {subtitle && (
+        <motion.p 
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.3 }}
+          className="text-xs text-gray-500 mb-2"
+        >
+          {subtitle}
+        </motion.p>
+      )}
+      <motion.div 
+        initial={{ scale: 0.8, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        transition={{ delay: 0.4 }}
+        className={`${color} flex justify-center`}
+      >
         <EditableNumber 
           value={value}
           onSave={handleSave}
@@ -162,8 +268,8 @@ const StatCard = ({ title, subtitle, value, onChange, field, prefix = '', suffix
           validateBusinessLogic={validateBusinessLogic}
           currentState={marketData}
         />
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 };
 
@@ -174,7 +280,7 @@ const MarketAnalyticsDashboard = () => {
   // Calculate total listings for chart
   const totalListings = marketData.closed + marketData.pending + marketData.active + marketData.cancelled + marketData.expire;
 
-  // Chart data
+  // Chart data with permanent labels
   const chartData = {
     labels: ['Closed', 'Active', 'Pending', 'Expire', 'Cancelled'],
     datasets: [
@@ -213,21 +319,41 @@ const MarketAnalyticsDashboard = () => {
             return `${context.label}: ${context.parsed.toLocaleString()} (${percentage}%)`;
           }
         }
+      },
+      permanentLabels: {
+        enabled: true
       }
     }
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 p-6">
+    <motion.div 
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.8 }}
+      className="min-h-screen bg-gray-50 p-6"
+    >
       <SuccessNotification successMessage={successMessage} />
       <ErrorNotification errorMessage={errorMessage} />
       <SharedStyles />
       
       <div className="max-w-6xl mx-auto">
-        <h1 className="text-4xl font-bold text-gray-800 text-center mb-8">Market Analytics</h1>
+        <motion.h1 
+          initial={{ y: -50, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          transition={{ duration: 0.8, type: "spring", stiffness: 100 }}
+          className="text-4xl font-bold text-gray-800 text-center mb-8"
+        >
+          Market Analytics
+        </motion.h1>
         
         {/* Top Stats */}
-        <div className="bg-white rounded-lg shadow-lg p-6 mb-6">
+        <motion.div 
+          variants={containerVariants}
+          initial="hidden"
+          animate="visible"
+          className="bg-white rounded-lg shadow-lg p-6 mb-6"
+        >
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
             <StatCard
               title="Average Listing Price"
@@ -249,14 +375,24 @@ const MarketAnalyticsDashboard = () => {
               color="text-green-600"
             />
           </div>
-        </div>
+        </motion.div>
 
         {/* Middle Stats */}
-        <div className="bg-white rounded-lg shadow-lg p-6 mb-6">
+        <motion.div 
+          variants={containerVariants}
+          initial="hidden"
+          animate="visible"
+          className="bg-white rounded-lg shadow-lg p-6 mb-6"
+        >
           <div className="grid grid-cols-2 md:grid-cols-6 gap-4 divide-x divide-gray-200">
-            <div className="px-3">
+            <motion.div variants={cardVariants} className="px-3">
               <div className="flex items-center justify-center mb-2">
-                <span className="w-3 h-3 bg-green-500 rounded-full mr-2"></span>
+                <motion.span 
+                  initial={{ scale: 0 }}
+                  animate={{ scale: 1 }}
+                  transition={{ delay: 0.3, type: "spring" }}
+                  className="w-3 h-3 bg-green-500 rounded-full mr-2"
+                ></motion.span>
                 <span className="text-sm font-medium text-gray-600"># Closed</span>
               </div>
               <div className="text-center flex justify-center">
@@ -274,11 +410,16 @@ const MarketAnalyticsDashboard = () => {
                   currentState={marketData}
                 />
               </div>
-            </div>
+            </motion.div>
 
-            <div className="px-3">
+            <motion.div variants={cardVariants} className="px-3">
               <div className="flex items-center justify-center mb-2">
-                <span className="w-3 h-3 bg-red-500 rounded-full mr-2"></span>
+                <motion.span 
+                  initial={{ scale: 0 }}
+                  animate={{ scale: 1 }}
+                  transition={{ delay: 0.4, type: "spring" }}
+                  className="w-3 h-3 bg-red-500 rounded-full mr-2"
+                ></motion.span>
                 <span className="text-sm font-medium text-gray-600"># Pending</span>
               </div>
               <div className="text-center flex justify-center">
@@ -296,11 +437,16 @@ const MarketAnalyticsDashboard = () => {
                   currentState={marketData}
                 />
               </div>
-            </div>
+            </motion.div>
 
-            <div className="px-3">
+            <motion.div variants={cardVariants} className="px-3">
               <div className="flex items-center justify-center mb-2">
-                <span className="w-3 h-3 bg-blue-500 rounded-full mr-2"></span>
+                <motion.span 
+                  initial={{ scale: 0 }}
+                  animate={{ scale: 1 }}
+                  transition={{ delay: 0.5, type: "spring" }}
+                  className="w-3 h-3 bg-blue-500 rounded-full mr-2"
+                ></motion.span>
                 <span className="text-sm font-medium text-gray-600"># Active</span>
               </div>
               <div className="text-center flex justify-center">
@@ -318,7 +464,7 @@ const MarketAnalyticsDashboard = () => {
                   currentState={marketData}
                 />
               </div>
-            </div>
+            </motion.div>
 
             <StatCard
               title="Property Price"
@@ -350,10 +496,15 @@ const MarketAnalyticsDashboard = () => {
               color="text-green-600"
             />
           </div>
-        </div>
+        </motion.div>
 
         {/* Agent Deal Types */}
-        <div className="bg-white rounded-lg shadow-lg p-6 mb-6">
+        <motion.div 
+          variants={containerVariants}
+          initial="hidden"
+          animate="visible"
+          className="bg-white rounded-lg shadow-lg p-6 mb-6"
+        >
           <div className="grid grid-cols-2 md:grid-cols-5 gap-6">
             <StatCard
               title="Multiple-Agent Deal"
@@ -405,27 +556,59 @@ const MarketAnalyticsDashboard = () => {
               color="text-blue-600"
             />
           </div>
-        </div>
+        </motion.div>
 
         {/* Chart Section */}
-        <div className="bg-white rounded-lg shadow-lg p-6">
-          <h2 className="text-2xl font-bold text-gray-800 text-center mb-6">Distribution of Property Listing Status</h2>
+        <motion.div 
+          variants={slideInVariants}
+          initial="hidden"
+          animate="visible"
+          className="bg-white rounded-lg shadow-lg p-6"
+        >
+          <motion.h2 
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.3 }}
+            className="text-2xl font-bold text-gray-800 text-center mb-6"
+          >
+            Distribution of Property Listing Status
+          </motion.h2>
           <div className="flex flex-col lg:flex-row items-center gap-8">
-            <div className="w-full lg:w-1/2 h-80">
+            <motion.div 
+              initial={{ scale: 0.8, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ delay: 0.5, duration: 0.8 }}
+              className="w-full lg:w-1/2 h-80"
+            >
               <Pie data={chartData} options={chartOptions} />
-            </div>
+            </motion.div>
 
-            <div className="w-full lg:w-1/2 space-y-3">
+            <motion.div 
+              variants={containerVariants}
+              initial="hidden"
+              animate="visible"
+              className="w-full lg:w-1/2 space-y-3"
+            >
               {[
                 { label: 'Closed', value: marketData.closed, color: 'bg-green-500', field: 'closed' },
                 { label: 'Active', value: marketData.active, color: 'bg-blue-500', field: 'active' },
                 { label: 'Pending', value: marketData.pending, color: 'bg-red-500', field: 'pending' },
                 { label: 'Expire', value: marketData.expire, color: 'bg-pink-500', field: 'expire' },
                 { label: 'Cancelled', value: marketData.cancelled, color: 'bg-orange-500', field: 'cancelled' }
-              ].map((item) => (
-                <div key={item.label} className="flex items-center justify-between p-4 border rounded-lg hover:bg-gray-50 transition-colors">
+              ].map((item, index) => (
+                <motion.div 
+                  key={item.label}
+                  variants={cardVariants}
+                  whileHover={{ scale: 1.02, x: 10 }}
+                  className="flex items-center justify-between p-4 border rounded-lg hover:bg-gray-50 transition-colors"
+                >
                   <div className="flex items-center">
-                    <div className={`w-4 h-4 rounded-full ${item.color} mr-3`}></div>
+                    <motion.div 
+                      initial={{ scale: 0 }}
+                      animate={{ scale: 1 }}
+                      transition={{ delay: 0.1 * index, type: "spring" }}
+                      className={`w-4 h-4 rounded-full ${item.color} mr-3`}
+                    ></motion.div>
                     <span className="font-medium text-gray-700">{item.label}</span>
                   </div>
                   <div className="text-right flex items-center gap-4">
@@ -444,63 +627,95 @@ const MarketAnalyticsDashboard = () => {
                         currentState={marketData}
                       />
                     </div>
-                    <div className="text-sm text-gray-500 min-w-[50px]">
+                    <motion.div 
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      transition={{ delay: 0.2 * index }}
+                      className="text-sm text-gray-500 min-w-[50px]"
+                    >
                       ({((item.value / totalListings) * 100).toFixed(0)}%)
-                    </div>
+                    </motion.div>
                   </div>
-                </div>
+                </motion.div>
               ))}
-            </div>
+            </motion.div>
           </div>
-          <p className="text-center text-gray-500 text-sm mt-6">Data as of July 31, 2025</p>
-        </div>
+          <motion.p 
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 1 }}
+            className="text-center text-gray-500 text-sm mt-6"
+          >
+            Data as of July 31, 2025
+          </motion.p>
+        </motion.div>
 
         {/* Help Section */}
-        <div className="mt-8 p-6 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-2xl border border-blue-100">
+        <motion.div 
+          initial={{ y: 50, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          transition={{ delay: 0.8, duration: 0.6 }}
+          className="mt-8 p-6 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-2xl border border-blue-100"
+        >
           <div className="flex items-center justify-center mb-4">
-            <div className="p-2 rounded-full bg-blue-500 text-white mr-3">
+            <motion.div 
+              initial={{ rotate: -180, scale: 0 }}
+              animate={{ rotate: 0, scale: 1 }}
+              transition={{ delay: 1, type: "spring" }}
+              className="p-2 rounded-full bg-blue-500 text-white mr-3"
+            >
               <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
                 <path d="m18.5 2.5 a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
               </svg>
-            </div>
-            <p className="text-blue-800 font-medium">
+            </motion.div>
+            <motion.p 
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 1.2 }}
+              className="text-blue-800 font-medium"
+            >
               Click on any number to edit it. All changes are validated and saved automatically!
-            </p>
+            </motion.p>
           </div>
           
           {/* Validation Rules Info */}
-          <div className="mt-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-sm">
-            <div className="bg-white/50 rounded-lg p-3">
+          <motion.div 
+            variants={containerVariants}
+            initial="hidden"
+            animate="visible"
+            className="mt-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-sm"
+          >
+            <motion.div variants={cardVariants} className="bg-white/50 rounded-lg p-3">
               <h4 className="font-semibold text-blue-700 mb-2">Input Rules:</h4>
               <ul className="space-y-1 text-blue-600">
                 <li>• No negative values allowed</li>
                 <li>• Percentages between 0-100%</li>
                 <li>• Reasonable market ranges</li>
               </ul>
-            </div>
+            </motion.div>
             
-            <div className="bg-white/50 rounded-lg p-3">
+            <motion.div variants={cardVariants} className="bg-white/50 rounded-lg p-3">
               <h4 className="font-semibold text-green-700 mb-2">Keyboard Shortcuts:</h4>
               <ul className="space-y-1 text-green-600">
                 <li>• <kbd className="px-1 py-0.5 bg-gray-200 rounded text-xs">Enter</kbd> to save changes</li>
                 <li>• <kbd className="px-1 py-0.5 bg-gray-200 rounded text-xs">Escape</kbd> to cancel editing</li>
                 <li>• Click outside to save</li>
               </ul>
-            </div>
+            </motion.div>
             
-            <div className="bg-white/50 rounded-lg p-3">
+            <motion.div variants={cardVariants} className="bg-white/50 rounded-lg p-3">
               <h4 className="font-semibold text-purple-700 mb-2">Business Logic:</h4>
               <ul className="space-y-1 text-purple-600">
                 <li>• Agent percentages ≤ 100%</li>
                 <li>• Reasonable agent-to-deal ratios</li>
                 <li>• Market-realistic values</li>
               </ul>
-            </div>
-          </div>
-        </div>
+            </motion.div>
+          </motion.div>
+        </motion.div>
       </div>
-    </div>
+    </motion.div>
   );
 };
 
